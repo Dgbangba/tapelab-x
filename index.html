@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TapeLab X — Build, prove and price TapeOut circuits on X Layer</title>
+<meta name="description" content="Free browser lab for TapeOut on X Layer: build NAND circuits, prove them against their truth table, price the tape-out against live processor contracts, and export the design — before burning a single transistor.">
+<style>
+:root {
+  --bg: #0b0f14;
+  --panel: #121a24;
+  --panel-2: #0e151f;
+  --line: #24344a;
+  --text: #e8f0f8;
+  --muted: #9db2c8;
+  --accent: #ffb454;
+  --accent-2: #57d9a3;
+  --danger: #ff7a7a;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.hero, main, footer {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  letter-spacing: -0.02em;
+}
+
+.tagline { margin: 4px 0 0; font-size: 1.1rem; color: var(--accent); }
+.hero-copy { color: var(--muted); max-width: 72ch; }
+
+.block-badge {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.eco-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.eco-cell {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eco-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.eco-value { font-family: var(--mono); font-size: 1.15rem; }
+
+.banner {
+  border-radius: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.banner-ok { border-color: var(--accent-2); }
+.banner-warn { border-color: var(--accent); }
+
+.card {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  margin: 18px 0;
+}
+
+.card h2 { margin-top: 0; }
+.section-copy, .blurb, .note { color: var(--muted); }
+.note { font-size: 0.9rem; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+
+.chip, .btn, .toggle {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 9px 14px;
+  cursor: pointer;
+  min-height: 42px;
+}
+
+.chip-active, .toggle-on {
+  background: var(--accent);
+  color: #1a1206;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.btn { background: var(--accent-2); color: #06231a; border-color: var(--accent-2); font-weight: 600; }
+.btn-ghost { background: var(--panel); color: var(--text); border-color: var(--line); font-weight: 400; }
+.chip:hover, .btn:hover, .toggle:hover { filter: brightness(1.08); }
+
+.build-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.toggle { font-family: var(--mono); }
+
+.badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  border-radius: 999px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.badge-pass { border-color: var(--accent-2); color: var(--accent-2); }
+.badge-fail { border-color: var(--danger); color: var(--danger); }
+.badge-info { color: var(--accent); }
+
+.lamp-row { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.lamp {
+  font-family: var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  color: var(--muted);
+  background: var(--panel);
+}
+.lamp-on { background: var(--accent); color: #1a1206; border-color: var(--accent); font-weight: 700; }
+
+.schematic-wrap {
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+}
+#schematic { width: 100%; min-width: 560px; height: auto; display: block; }
+#schematic .node rect { fill: #182636; stroke: var(--line); stroke-width: 1.5; }
+#schematic .node-hot rect { fill: #4a3410; stroke: var(--accent); }
+#schematic .node-output rect { stroke: var(--accent-2); }
+#schematic .node-output.node-hot rect { fill: #0f3d2c; }
+#schematic .node-label { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; }
+#schematic .node-sub { fill: var(--muted); font-size: 10px; font-family: var(--mono); text-anchor: middle; }
+#schematic .wire { fill: none; stroke: #3a4f6e; stroke-width: 1.6; }
+#schematic .wire-hot { stroke: var(--accent); stroke-width: 2.4; }
+
+.truth-wrap { overflow-x: auto; margin-top: 12px; }
+table.truth { border-collapse: collapse; font-family: var(--mono); font-size: 0.9rem; }
+table.truth th, table.truth td {
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  text-align: center;
+}
+table.truth th { background: var(--panel); }
+table.truth td.cell-one { color: var(--accent); font-weight: 700; }
+table.truth tr.row-current td { background: #2a2113; }
+
+.inline-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+.field-label { color: var(--muted); font-size: 0.9rem; }
+.text-input {
+  font: inherit;
+  font-family: var(--mono);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  min-height: 42px;
+  width: 140px;
+}
+
+.grid-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.subcard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.subcard h3 { margin-top: 0; }
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed #1d2c42;
+}
+.kv:last-child { border-bottom: none; }
+.kv-label { color: var(--muted); }
+.kv-value { text-align: right; overflow-wrap: anywhere; }
+.mono { font-family: var(--mono); font-size: 0.9rem; }
+
+.copy-btn {
+  margin-left: 8px;
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.supply-bar {
+  height: 10px;
+  background: #1a2739;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 10px 0 4px;
+}
+.supply-fill { height: 100%; background: var(--accent-2); }
+
+.verdict { border-radius: 10px; padding: 10px 12px; }
+.verdict-ok { background: #0f2c21; border: 1px solid var(--accent-2); }
+.verdict-warn { background: #33240d; border: 1px solid var(--accent); }
+
+.owner-lookup { margin-top: 14px; }
+.counter-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.counter-value { font-family: var(--mono); }
+.tick-log { font-family: var(--mono); font-size: 0.88rem; color: var(--muted); padding-left: 20px; }
+
+.steps li { margin: 6px 0; }
+footer { color: var(--muted); font-size: 0.92rem; }
+footer strong { color: var(--text); }
+a { color: var(--accent-2); }
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <h1>TapeLab X</h1>
+      <p class="tagline">Build it. Prove it. Price it. <strong>Then</strong> tape it out.</p>
+    </div>
+    <span id="blockBadge" class="block-badge">Connecting…</span>
+  </div>
+  <p class="hero-copy">
+    TapeOut turns NAND gates into on-chain transistors and burns them forever when you tape out a circuit.
+    A wiring mistake costs real transistors. TapeLab X lets you design with TapeOut’s exact NAND/LATCH model,
+    prove your circuit against its full truth table, and price the tape-out against live X Layer processor
+    contracts — free, in your browser, with no wallet and no gas.
+  </p>
+  <div id="ecoStrip" class="eco-strip" aria-label="Live TapeOut ecosystem figures"></div>
+  <p id="statusBanner" class="banner banner-info" hidden></p>
+</header>
+
+<main>
+  <section class="card" aria-labelledby="buildHeading">
+    <h2 id="buildHeading">1 · Build the circuit</h2>
+    <p class="section-copy">Pick a TapeOut-canonical design, flip the inputs, and watch every NAND gate settle. Counts match a real tape-out: half-adder 5, full-adder 9, 4-bit adder 36 transistors.</p>
+    <div id="presetChips" class="chip-row" role="group" aria-label="Circuit presets"></div>
+    <p id="presetBlurb" class="blurb"></p>
+    <div class="build-meta">
+      <span id="primitiveCount" class="badge badge-info"></span>
+      <span id="outputLamps" class="lamp-row"></span>
+    </div>
+    <div id="inputToggles" class="toggle-row" aria-label="Circuit inputs"></div>
+    <div class="schematic-wrap">
+      <svg id="schematic" role="img" aria-label="Circuit schematic"></svg>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="proveHeading">
+    <h2 id="proveHeading">2 · Prove it before you burn transistors</h2>
+    <p class="section-copy">Every input combination is simulated and checked against the circuit’s specification. The highlighted row is the input you selected above.</p>
+    <span id="truthBadge" class="badge"></span>
+    <div id="truthTableWrap" class="truth-wrap"></div>
+    <div id="truthMore"></div>
+  </section>
+
+  <section class="card" aria-labelledby="priceHeading">
+    <h2 id="priceHeading">3 · Price it against a live X Layer processor</h2>
+    <p class="section-copy">
+      TapeOut processors live in the factory registry on X Layer. Choose one and TapeLab reads its circuit and
+      transistor contracts at one pinned block, then prices your exact design: primitives × mint price + protocol fee + tape-out fee.
+    </p>
+    <div class="inline-form">
+      <label class="field-label" for="procIndex">Processor index</label>
+      <input id="procIndex" class="text-input" type="number" min="0" value="2">
+      <button id="procLoad" class="btn" type="button">Load processor</button>
+      <button id="refreshBtn" class="btn btn-ghost" type="button">Refresh live data</button>
+    </div>
+    <div id="procQuick" class="chip-row" aria-label="Quick processor picks"></div>
+    <div class="grid-two">
+      <div id="procCard" class="subcard"></div>
+      <div id="costCard" class="subcard"></div>
+    </div>
+    <div id="ownerLookup" class="owner-lookup"></div>
+    <p class="note">Verify any address in the <a id="explorerLink" href="https://www.okx.com/web3/explorer/xlayer" target="_blank" rel="noopener">X Layer explorer</a> (paste the copied address into search). TapeLab only reads public chain data — it cannot sign, send or spend.</p>
+  </section>
+
+  <section class="card" aria-labelledby="counterHeading">
+    <h2 id="counterHeading">4 · Feel the LATCH: a counter clocked by X Layer blocks</h2>
+    <p class="section-copy">
+      TapeOut processors advance one clock cycle per block. This 2-bit counter (5 NAND + 2 LATCH = 7 primitives)
+      does the same: follow live blocks and watch Q1 Q0 count 00 → 01 → 10 → 11, one step per X Layer block.
+    </p>
+    <div class="counter-row">
+      <span id="lampQ1" class="lamp">Q1</span>
+      <span id="lampQ0" class="lamp">Q0</span>
+      <span id="counterValue" class="counter-value"></span>
+    </div>
+    <div class="inline-form">
+      <button id="followBtn" class="btn" type="button">Follow live blocks</button>
+      <button id="tickBtn" class="btn btn-ghost" type="button">Manual tick</button>
+      <button id="resetCounterBtn" class="btn btn-ghost" type="button">Reset</button>
+    </div>
+    <ul id="tickLog" class="tick-log"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="exportHeading">
+    <h2 id="exportHeading">5 · Export the proven design</h2>
+    <p class="section-copy">One JSON file carries the netlist, the truth-table proof and the pinned-block costing — ready to recreate on the TapeOut canvas, share with a teammate, or attach to a submission.</p>
+    <div class="inline-form">
+      <button id="downloadBtn" class="btn" type="button">Download circuit JSON</button>
+      <button id="copyBtn" class="btn btn-ghost" type="button">Copy summary</button>
+    </div>
+    <p id="exportNote" class="note"></p>
+    <ol class="steps">
+      <li>Recreate the exported netlist on the TapeOut processor canvas for the costed processor.</li>
+      <li>Mint the transistor units you need (the export states exactly how many).</li>
+      <li>Tape out once — the circuit is etched on-chain as a Circuit NFT.</li>
+      <li>Re-check fees at tape-out time; prices move with the chain, gas is separate.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p><strong>How TapeLab X uses TapeOut:</strong> it simulates TapeOut’s NAND/LATCH circuit model with tape-out-accurate transistor counts, reads live TapeOut factory, market, circuit and transistor contracts plus BEM on X Layer (chain 196) through public read-only RPC, and exports designs ready for the TapeOut canvas. The static app is DeWEB/TapeKit-ready: the same files can be hosted from a TapeOut container.</p>
+  <p><strong>Honest limits:</strong> simulation runs locally in your browser — it does not execute circuits on-chain. Costs are estimates from one pinned block and exclude gas and secondary-market transistor prices. An offline fixture (labelled in the UI) appears only if the public RPC is unreachable.</p>
+  <p>Built for the OKX X Layer TapeOut Accelerate hackathon. No wallet, no keys, no transactions — reads only.</p>
+</footer>
+
+<script>
+// TapeLab X — NAND/LATCH circuit engine.
+//
+// TapeOut's on-chain model has exactly two primitives: the NAND gate
+// (computation) and the LATCH (one bit of state, advanced by block ticks).
+// Every combinational circuit in this file is built from NAND gates only,
+// so transistor counts match what a real TapeOut tape-out would consume:
+//   NOT 1 · AND 2 · OR 3 · XOR 4 · half-adder 5 · full-adder 9 · 4-bit adder 36
+//
+// Netlist format:
+//   {
+//     name, blurb,
+//     inputs:  ['A', 'B'],
+//     gates:   [{ id: 'g1', type: 'NAND', in: ['A', 'B'] }],
+//     outputs: { SUM: 'g4', CARRY: 'g5' }   // output name -> signal ref
+//   }
+// A signal ref is either an input name or a gate id. Gate inputs may
+// reference inputs or other gates (including gates listed later); the
+// evaluator resolves dependencies topologically and rejects cycles.
+
+function evaluate(circuit, inputValues) {
+  const signals = new Map();
+  for (const name of circuit.inputs) {
+    if (!(name in inputValues)) throw new Error(`Missing input: ${name}`);
+    signals.set(name, inputValues[name] ? 1 : 0);
+  }
+  const gatesById = new Map(circuit.gates.map((g) => [g.id, g]));
+  const visiting = new Set();
+
+  function resolve(ref) {
+    if (signals.has(ref)) return signals.get(ref);
+    const gate = gatesById.get(ref);
+    if (!gate) throw new Error(`Unknown signal reference: ${ref}`);
+    if (visiting.has(ref)) throw new Error(`Combinational cycle detected at gate: ${ref}`);
+    visiting.add(ref);
+    const a = resolve(gate.in[0]);
+    const b = resolve(gate.in[1]);
+    visiting.delete(ref);
+    if (gate.type !== 'NAND') throw new Error(`Unsupported gate type: ${gate.type}`);
+    const value = a & b ? 0 : 1;
+    signals.set(ref, value);
+    return value;
+  }
+
+  const outputs = {};
+  for (const [name, ref] of Object.entries(circuit.outputs)) outputs[name] = resolve(ref);
+  return { outputs, signals };
+}
+
+function truthTable(circuit) {
+  const rows = [];
+  const combos = 1 << circuit.inputs.length;
+  for (let mask = 0; mask < combos; mask++) {
+    const inputValues = {};
+    circuit.inputs.forEach((name, i) => {
+      inputValues[name] = (mask >> (circuit.inputs.length - 1 - i)) & 1;
+    });
+    const { outputs } = evaluate(circuit, inputValues);
+    rows.push({ inputs: inputValues, outputs });
+  }
+  return rows;
+}
+
+function verify(circuit, expected) {
+  const rows = truthTable(circuit);
+  const failures = [];
+  for (const row of rows) {
+    const want = expected(row.inputs);
+    for (const [name, value] of Object.entries(want)) {
+      if (row.outputs[name] !== value) {
+        failures.push({ inputs: row.inputs, output: name, got: row.outputs[name], want: value });
+      }
+    }
+  }
+  return { pass: failures.length === 0, rows, failures };
+}
+
+function countPrimitives(circuit) {
+  const nand = circuit.gates.filter((g) => g.type === 'NAND').length;
+  const latch = circuit.latches ? circuit.latches.length : 0;
+  return { nand, latch, total: nand + latch };
+}
+
+function gateDepths(circuit) {
+  const depths = new Map(circuit.inputs.map((name) => [name, 0]));
+  const gatesById = new Map(circuit.gates.map((g) => [g.id, g]));
+  function depth(ref, seen) {
+    if (depths.has(ref)) return depths.get(ref);
+    const gate = gatesById.get(ref);
+    if (!gate) throw new Error(`Unknown signal reference: ${ref}`);
+    if (seen.has(ref)) throw new Error(`Combinational cycle detected at gate: ${ref}`);
+    seen.add(ref);
+    const d = 1 + Math.max(depth(gate.in[0], seen), depth(gate.in[1], seen));
+    seen.delete(ref);
+    depths.set(ref, d);
+    return d;
+  }
+  for (const gate of circuit.gates) depth(gate.id, new Set());
+  return depths;
+}
+
+// ---- NAND constructions (each returns gates + output refs) ----
+
+function buildNot(prefix, a) {
+  return { gates: [{ id: `${prefix}n`, type: 'NAND', in: [a, a] }], out: `${prefix}n` };
+}
+
+function buildAnd(prefix, a, b) {
+  return {
+    gates: [
+      { id: `${prefix}d`, type: 'NAND', in: [a, b] },
+      { id: `${prefix}o`, type: 'NAND', in: [`${prefix}d`, `${prefix}d`] },
+    ],
+    out: `${prefix}o`,
+  };
+}
+
+function buildOr(prefix, a, b) {
+  return {
+    gates: [
+      { id: `${prefix}na`, type: 'NAND', in: [a, a] },
+      { id: `${prefix}nb`, type: 'NAND', in: [b, b] },
+      { id: `${prefix}o`, type: 'NAND', in: [`${prefix}na`, `${prefix}nb`] },
+    ],
+    out: `${prefix}o`,
+  };
+}
+
+function buildXor(prefix, a, b) {
+  return {
+    gates: [
+      { id: `${prefix}d`, type: 'NAND', in: [a, b] },
+      { id: `${prefix}e`, type: 'NAND', in: [a, `${prefix}d`] },
+      { id: `${prefix}f`, type: 'NAND', in: [b, `${prefix}d`] },
+      { id: `${prefix}o`, type: 'NAND', in: [`${prefix}e`, `${prefix}f`] },
+    ],
+    out: `${prefix}o`,
+  };
+}
+
+function buildHalfAdder(prefix, a, b) {
+  // 5 NANDs: the shared NAND(a,b) feeds both the XOR sum and the carry NOT.
+  return {
+    gates: [
+      { id: `${prefix}d`, type: 'NAND', in: [a, b] },
+      { id: `${prefix}e`, type: 'NAND', in: [a, `${prefix}d`] },
+      { id: `${prefix}f`, type: 'NAND', in: [b, `${prefix}d`] },
+      { id: `${prefix}s`, type: 'NAND', in: [`${prefix}e`, `${prefix}f`] },
+      { id: `${prefix}c`, type: 'NAND', in: [`${prefix}d`, `${prefix}d`] },
+    ],
+    sum: `${prefix}s`,
+    carry: `${prefix}c`,
+  };
+}
+
+function buildFullAdder(prefix, a, b, cin) {
+  // 9 NANDs: two half-adders with the carry OR folded into one NAND.
+  const h1 = buildHalfAdder(`${prefix}h1_`, a, b);
+  const gates = [
+    ...h1.gates.slice(0, 4), // d, e, f, s (drop h1 carry NOT; recompute below)
+    { id: `${prefix}d2`, type: 'NAND', in: [h1.sum, cin] },
+    { id: `${prefix}e2`, type: 'NAND', in: [h1.sum, `${prefix}d2`] },
+    { id: `${prefix}f2`, type: 'NAND', in: [cin, `${prefix}d2`] },
+    { id: `${prefix}s`, type: 'NAND', in: [`${prefix}e2`, `${prefix}f2`] },
+    { id: `${prefix}c`, type: 'NAND', in: [`${prefix}h1_d`, `${prefix}d2`] },
+  ];
+  return { gates, sum: `${prefix}s`, carry: `${prefix}c` };
+}
+
+function buildAdder4() {
+  const gates = [];
+  const outputs = {};
+  let carry = 'CIN';
+  for (let i = 0; i < 4; i++) {
+    const fa = buildFullAdder(`b${i}_`, `A${i}`, `B${i}`, carry);
+    gates.push(...fa.gates);
+    outputs[`S${i}`] = fa.sum;
+    carry = fa.carry;
+  }
+  outputs.COUT = carry;
+  return {
+    name: '4-bit Adder',
+    blurb: 'Four full-adders rippling carry — the 36-transistor circuit TapeOut builders use to add two 4-bit numbers.',
+    inputs: ['A3', 'A2', 'A1', 'A0', 'B3', 'B2', 'B1', 'B0', 'CIN'],
+    gates,
+    outputs,
+  };
+}
+
+const PRESETS = [
+  {
+    id: 'not',
+    name: 'NOT gate',
+    blurb: 'One NAND with tied inputs flips the signal. Every TapeOut circuit starts here.',
+    circuit: {
+      name: 'NOT gate',
+      inputs: ['A'],
+      gates: buildNot('', 'A').gates,
+      outputs: { OUT: 'n' },
+    },
+    expected: ({ A }) => ({ OUT: A ? 0 : 1 }),
+  },
+  {
+    id: 'and',
+    name: 'AND gate',
+    blurb: 'NAND followed by NOT: output is 1 only when both inputs are 1.',
+    circuit: { name: 'AND gate', inputs: ['A', 'B'], gates: buildAnd('', 'A', 'B').gates, outputs: { OUT: 'o' } },
+    expected: ({ A, B }) => ({ OUT: A & B }),
+  },
+  {
+    id: 'or',
+    name: 'OR gate',
+    blurb: 'Invert both inputs, then NAND: output is 1 when either input is 1.',
+    circuit: { name: 'OR gate', inputs: ['A', 'B'], gates: buildOr('', 'A', 'B').gates, outputs: { OUT: 'o' } },
+    expected: ({ A, B }) => ({ OUT: A | B }),
+  },
+  {
+    id: 'xor',
+    name: 'XOR gate',
+    blurb: 'Four NANDs detect difference — the heart of every adder.',
+    circuit: { name: 'XOR gate', inputs: ['A', 'B'], gates: buildXor('', 'A', 'B').gates, outputs: { OUT: 'o' } },
+    expected: ({ A, B }) => ({ OUT: A ^ B }),
+  },
+  {
+    id: 'half-adder',
+    name: 'Half-Adder',
+    blurb: 'Adds two bits: SUM is XOR, CARRY is AND. Five transistors — TapeOut’s canonical first circuit.',
+    circuit: (() => {
+      const h = buildHalfAdder('', 'A', 'B');
+      return { name: 'Half-Adder', inputs: ['A', 'B'], gates: h.gates, outputs: { SUM: h.sum, CARRY: h.carry } };
+    })(),
+    expected: ({ A, B }) => ({ SUM: A ^ B, CARRY: A & B }),
+  },
+  {
+    id: 'full-adder',
+    name: 'Full-Adder',
+    blurb: 'Adds two bits plus a carry-in. Nine transistors, and the building block of every wider adder.',
+    circuit: (() => {
+      const f = buildFullAdder('', 'A', 'B', 'CIN');
+      return { name: 'Full-Adder', inputs: ['A', 'B', 'CIN'], gates: f.gates, outputs: { SUM: f.sum, COUT: f.carry } };
+    })(),
+    expected: ({ A, B, CIN }) => {
+      const total = A + B + CIN;
+      return { SUM: total & 1, COUT: total >> 1 };
+    },
+  },
+  {
+    id: 'adder4',
+    name: '4-bit Adder',
+    blurb: buildAdder4().blurb,
+    circuit: buildAdder4(),
+    expected: (inputs) => {
+      const a = inputs.A3 * 8 + inputs.A2 * 4 + inputs.A1 * 2 + inputs.A0;
+      const b = inputs.B3 * 8 + inputs.B2 * 4 + inputs.B1 * 2 + inputs.B0;
+      const total = a + b + inputs.CIN;
+      return {
+        S0: total & 1,
+        S1: (total >> 1) & 1,
+        S2: (total >> 2) & 1,
+        S3: (total >> 3) & 1,
+        COUT: (total >> 4) & 1,
+      };
+    },
+  },
+];
+
+// ---- Sequential demo: 2-bit block counter ----
+// Two LATCH primitives hold Q1 Q0. On each tick (one X Layer block),
+// next-state NAND logic computes Q0' = NOT Q0 and Q1' = Q1 XOR Q0,
+// so the counter cycles 00 -> 01 -> 10 -> 11 -> 00, exactly like
+// TapeOut processors clocked by block production.
+
+class BlockCounter {
+  constructor() {
+    this.q1 = 0;
+    this.q0 = 0;
+    this.ticks = 0;
+    this.nextStateCircuit = {
+      name: 'Counter next-state logic',
+      inputs: ['Q1', 'Q0'],
+      gates: [
+        { id: 'nq0', type: 'NAND', in: ['Q0', 'Q0'] },
+        ...buildXor('x_', 'Q1', 'Q0').gates,
+      ],
+      outputs: { NQ0: 'nq0', NQ1: 'x_o' },
+    };
+  }
+
+  get value() {
+    return this.q1 * 2 + this.q0;
+  }
+
+  get primitives() {
+    return { nand: this.nextStateCircuit.gates.length, latch: 2, total: this.nextStateCircuit.gates.length + 2 };
+  }
+
+  tick() {
+    const { outputs } = evaluate(this.nextStateCircuit, { Q1: this.q1, Q0: this.q0 });
+    this.q1 = outputs.NQ1;
+    this.q0 = outputs.NQ0;
+    this.ticks += 1;
+    return { q1: this.q1, q0: this.q0, value: this.value, ticks: this.ticks };
+  }
+
+  reset() {
+    this.q1 = 0;
+    this.q0 = 0;
+    this.ticks = 0;
+  }
+}
+
+function getPreset(id) {
+  const preset = PRESETS.find((p) => p.id === id);
+  if (!preset) throw new Error(`Unknown preset: ${id}`);
+  return preset;
+}
+
+
+// TapeLab X — read-only X Layer client for live TapeOut contract data.
+//
+// Everything here is a public JSON-RPC read (eth_call / eth_getBlockByNumber).
+// No wallet, no signing, no transactions: the app never asks for keys and
+// cannot move funds. All reads in one snapshot are pinned to a single block
+// so the numbers on screen describe one consistent chain state.
+//
+// Contracts (X Layer mainnet, chain 196):
+//   TapeOut CPU factory  0x1f09daefa827f02cbb40967cc91b259763760761
+//   TapeOut market       0xd89f358c48a7B632c9845af2a02A32eB90DD75DB
+//   BEM token            0x60e62Efa9405d6873C5deaBD4E6CC91c25363952
+// Per-processor circuit + transistor contracts are resolved live through
+// the factory registry (cpuAt(index)); circuit IDs start at 1.
+
+const CHAIN_ID = 196;
+const RPC_URLS = ['https://rpc.xlayer.tech', 'https://xlayerrpc.okx.com'];
+const EXPLORER_BASE = 'https://www.okx.com/web3/explorer/xlayer';
+const FACTORY = '0x1f09daefa827f02cbb40967cc91b259763760761';
+const MARKET = '0xd89f358c48a7B632c9845af2a02A32eB90DD75DB';
+const BEM = '0x60e62Efa9405d6873C5deaBD4E6CC91c25363952';
+
+const SELECTOR = {
+  cpuCount: '0xa94da8a7',
+  deployFee: '0xeb2a5d2c',
+  protocolFee: '0xb0e21e8a',
+  isSealed: '0x631f9852',
+  owner: '0x8da5cb5b',
+  cpuAt: '0x4bc7cbbd',
+  transistorBeacon: '0xb3746a25',
+  circuitBeacon: '0xddcb22fa',
+  beaconImplementation: '0x5c60da1b',
+  tapeoutFee: '0xadfb2b69',
+  nextId: '0x61b8ce8c',
+  transistors: '0x6fbd1719',
+  mintPrice: '0x6817c76c',
+  minted: '0x4f02c420',
+  supplyCap: '0x8f770ad0',
+  creator: '0x02d05d3f',
+  feeBps: '0x24a9d853',
+  nextListingId: '0xaaccf1ec',
+  name: '0x06fdde03',
+  symbol: '0x95d89b41',
+  decimals: '0x313ce567',
+  totalSupply: '0x18160ddd',
+  ownerOf: '0x6352211e',
+};
+
+const READ_METHODS = new Set(['eth_chainId', 'eth_blockNumber', 'eth_getBlockByNumber', 'eth_call', 'eth_getCode']);
+
+class RateLimitError extends Error {}
+
+class XLayerReader {
+  constructor({ endpoints = RPC_URLS, fetchFn = (...args) => fetch(...args), timeoutMs = 12000 } = {}) {
+    this.endpoints = [...endpoints];
+    this.fetchFn = fetchFn;
+    this.timeoutMs = timeoutMs;
+    this.requestId = 0;
+  }
+
+  async request(method, params = []) {
+    if (!READ_METHODS.has(method)) throw new Error(`Read-only client refused method: ${method}`);
+    let lastError = null;
+    for (const url of this.endpoints) {
+      try {
+        const response = await this.fetchFn(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: ++this.requestId, method, params }),
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+        if (response.status === 429) {
+          // A 429 is a hard stop: do not retry through another endpoint.
+          throw new RateLimitError('X Layer public RPC rate limit reached (HTTP 429). Wait a minute, then refresh.');
+        }
+        if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
+        const json = await response.json();
+        if (json.error) throw new Error(json.error.message || 'RPC error');
+        if (json.result === undefined) throw new Error('RPC response missing result');
+        return json.result;
+      } catch (error) {
+        if (error instanceof RateLimitError) throw error;
+        lastError = error;
+      }
+    }
+    throw lastError || new Error('All RPC endpoints failed');
+  }
+
+  async call(to, data, blockTag = 'latest') {
+    if (!/^0x[0-9a-f]{40}$/i.test(to)) throw new Error(`Invalid contract address: ${to}`);
+    if (!/^0x[0-9a-f]{8}([0-9a-f]{64})*$/i.test(data)) throw new Error(`Invalid calldata: ${data}`);
+    return this.request('eth_call', [{ to, data }, blockTag]);
+  }
+
+  async uint(to, selector, blockTag) {
+    return uintFromWord(await this.call(to, selector, blockTag));
+  }
+
+  async address(to, selector, blockTag) {
+    return addressFromWord(await this.call(to, selector, blockTag));
+  }
+
+  async bool(to, selector, blockTag) {
+    return boolFromWord(await this.call(to, selector, blockTag));
+  }
+
+  async text(to, selector, blockTag) {
+    return stringFromAbi(await this.call(to, selector, blockTag));
+  }
+
+  async pinnedBlock() {
+    const chainHex = await this.request('eth_chainId', []);
+    if (BigInt(chainHex) !== BigInt(CHAIN_ID)) throw new Error(`Unexpected chain ID: ${chainHex}`);
+    const blockHex = await this.request('eth_blockNumber', []);
+    const block = await this.request('eth_getBlockByNumber', [blockHex, false]);
+    return {
+      blockTag: blockHex,
+      blockNumber: BigInt(blockHex),
+      timestamp: Number(BigInt(block.timestamp)),
+    };
+  }
+
+  async ecosystem(blockTag) {
+    const [cpuCount, deployFee, factoryProtocolFee, factoryOwner, factorySealed, transistorBeacon, circuitBeacon,
+      feeBps, nextListingId, marketOwner, marketSealed, bemDecimals, bemSupply, bemSymbol, bemName] = await Promise.all([
+      this.uint(FACTORY, SELECTOR.cpuCount, blockTag),
+      this.uint(FACTORY, SELECTOR.deployFee, blockTag),
+      this.uint(FACTORY, SELECTOR.protocolFee, blockTag),
+      this.address(FACTORY, SELECTOR.owner, blockTag),
+      this.bool(FACTORY, SELECTOR.isSealed, blockTag),
+      this.address(FACTORY, SELECTOR.transistorBeacon, blockTag),
+      this.address(FACTORY, SELECTOR.circuitBeacon, blockTag),
+      this.uint(MARKET, SELECTOR.feeBps, blockTag),
+      this.uint(MARKET, SELECTOR.nextListingId, blockTag),
+      this.address(MARKET, SELECTOR.owner, blockTag),
+      this.bool(MARKET, SELECTOR.isSealed, blockTag),
+      this.uint(BEM, SELECTOR.decimals, blockTag),
+      this.uint(BEM, SELECTOR.totalSupply, blockTag),
+      this.text(BEM, SELECTOR.symbol, blockTag),
+      this.text(BEM, SELECTOR.name, blockTag),
+    ]);
+    const [transistorImpl, circuitImpl] = await Promise.all([
+      this.address(transistorBeacon, SELECTOR.beaconImplementation, blockTag),
+      this.address(circuitBeacon, SELECTOR.beaconImplementation, blockTag),
+    ]);
+    return {
+      factory: {
+        address: FACTORY, cpuCount, deployFee, protocolFee: factoryProtocolFee,
+        owner: factoryOwner, isSealed: factorySealed,
+        transistorBeacon, transistorImplementation: transistorImpl,
+        circuitBeacon, circuitImplementation: circuitImpl,
+      },
+      market: { address: MARKET, feeBps, nextListingId, owner: marketOwner, isSealed: marketSealed },
+      bem: { address: BEM, name: bemName, symbol: bemSymbol, decimals: Number(bemDecimals), totalSupply: bemSupply },
+    };
+  }
+
+  async processor(index, blockTag) {
+    const idx = BigInt(index);
+    if (idx < 0n) throw new Error('Processor index must be non-negative');
+    const circuits = await this.address(FACTORY, SELECTOR.cpuAt + encodeUint(idx), blockTag);
+    if (circuits === '0x0000000000000000000000000000000000000000') {
+      throw new Error(`No processor registered at index ${idx}`);
+    }
+    const [name, symbol, nextId, tapeoutFee, transistors] = await Promise.all([
+      this.text(circuits, SELECTOR.name, blockTag).catch(() => null),
+      this.text(circuits, SELECTOR.symbol, blockTag).catch(() => null),
+      this.uint(circuits, SELECTOR.nextId, blockTag),
+      this.uint(circuits, SELECTOR.tapeoutFee, blockTag),
+      this.address(circuits, SELECTOR.transistors, blockTag),
+    ]);
+    const [mintPrice, minted, supplyCap, protocolFee, creator] = await Promise.all([
+      this.uint(transistors, SELECTOR.mintPrice, blockTag),
+      this.uint(transistors, SELECTOR.minted, blockTag),
+      this.uint(transistors, SELECTOR.supplyCap, blockTag),
+      this.uint(transistors, SELECTOR.protocolFee, blockTag),
+      this.address(transistors, SELECTOR.creator, blockTag),
+    ]);
+    return {
+      index: idx, circuits, name, symbol, nextId, tapeoutFee, transistors,
+      mintPrice, minted, supplyCap, protocolFee, creator,
+      available: supplyCap > minted ? supplyCap - minted : 0n,
+      soldOut: minted >= supplyCap,
+      circuitCount: nextId > 0n ? nextId - 1n : 0n,
+    };
+  }
+
+  async circuitOwner(circuits, circuitId, blockTag) {
+    const id = BigInt(circuitId);
+    if (id < 1n) throw new Error('Circuit IDs start at 1');
+    return this.address(circuits, SELECTOR.ownerOf + encodeUint(id), blockTag);
+  }
+
+  async snapshot(processorIndex) {
+    const pinned = await this.pinnedBlock();
+    const [eco, proc] = await Promise.all([
+      this.ecosystem(pinned.blockTag),
+      this.processor(processorIndex, pinned.blockTag),
+    ]);
+    return { chainId: CHAIN_ID, ...pinned, ...eco, processor: proc };
+  }
+}
+
+// ---- ABI word parsing (strict: malformed words throw, never guess) ----
+
+function asWord(value) {
+  if (typeof value !== 'string' || !/^0x[0-9a-f]{64}$/i.test(value)) {
+    throw new Error('Expected a 32-byte ABI word');
+  }
+  return value.toLowerCase();
+}
+
+function uintFromWord(value) {
+  return BigInt(asWord(value));
+}
+
+function boolFromWord(value) {
+  const n = uintFromWord(value);
+  if (n !== 0n && n !== 1n) throw new Error('Invalid ABI boolean word');
+  return n === 1n;
+}
+
+function addressFromWord(value) {
+  const word = asWord(value);
+  if (!/^0{24}[0-9a-f]{40}$/.test(word.slice(2))) throw new Error('Non-canonical ABI address word');
+  return `0x${word.slice(-40)}`;
+}
+
+function encodeUint(value) {
+  const n = BigInt(value);
+  if (n < 0n || n >= 1n << 256n) throw new RangeError('Value out of uint256 range');
+  return n.toString(16).padStart(64, '0');
+}
+
+function stringFromAbi(value) {
+  if (typeof value !== 'string' || !/^0x[0-9a-f]+$/i.test(value) || value.length < 130) {
+    throw new Error('Expected ABI-encoded string');
+  }
+  const bytes = hexToBytes(value);
+  const offset = Number(BigInt(`0x${bytesToHex(bytes.subarray(0, 32))}`));
+  const length = Number(BigInt(`0x${bytesToHex(bytes.subarray(offset, offset + 32))}`));
+  const data = bytes.subarray(offset + 32, offset + 32 + length);
+  if (data.length !== length) throw new Error('Truncated ABI string');
+  return new TextDecoder().decode(data);
+}
+
+function hexToBytes(hex) {
+  const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+  if (clean.length % 2 !== 0) throw new Error('Odd-length hex');
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---- Money formatting + tape-out costing ----
+
+function formatUnits(atomic, decimals, maxFraction = 6) {
+  const n = BigInt(atomic);
+  const negative = n < 0n;
+  const abs = negative ? -n : n;
+  const base = 10n ** BigInt(decimals);
+  const whole = abs / base;
+  const fraction = (abs % base).toString().padStart(decimals, '0').slice(0, maxFraction).replace(/0+$/, '');
+  return `${negative ? '-' : ''}${whole.toString()}${fraction ? `.${fraction}` : ''}`;
+}
+
+// Tape-out cost model (all BigInt, atomic units):
+//   transistorCost = primitives x mintPrice
+//   total          = transistorCost + protocolFee + tapeoutFee
+// Denominations observed on-chain: transistor mintPrice / protocolFee and
+// the circuit tapeoutFee are native-scale (18-decimal OKB) values, while
+// factory deploy/protocol fees sit on BEM's 8-decimal scale. The UI shows
+// atomic values alongside formatted ones so anyone can re-derive the maths.
+// Gas is excluded (it depends on the tape-out transaction, not the design).
+function costTapeOut(primitives, processor) {
+  const count = BigInt(primitives.total);
+  if (count <= 0n) throw new RangeError('Circuit must contain at least one primitive');
+  const transistorCost = count * BigInt(processor.mintPrice);
+  const total = transistorCost + BigInt(processor.protocolFee) + BigInt(processor.tapeoutFee);
+  const available = BigInt(processor.available);
+  return {
+    primitives: count,
+    transistorCost,
+    protocolFee: BigInt(processor.protocolFee),
+    tapeoutFee: BigInt(processor.tapeoutFee),
+    total,
+    totalOkb: formatUnits(total, 18),
+    transistorCostOkb: formatUnits(transistorCost, 18),
+    enoughSupply: available >= count,
+    shortfall: available >= count ? 0n : count - available,
+    soldOut: Boolean(processor.soldOut),
+  };
+}
+
+function shortAddress(address) {
+  if (!/^0x[0-9a-f]{40}$/i.test(address)) return String(address);
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+
+// TapeLab X — circuit export builder.
+//
+// The export is the hand-off artifact: a judge, a teammate, or the TapeOut
+// canvas workflow can re-derive everything in it — the netlist, the truth
+// table proof, and the live costing with its pinned block. BigInts are
+// serialized as decimal strings so the JSON is exact.
+
+
+const EXPORT_SCHEMA = 'tapelab-x/circuit-v1';
+
+function buildExport({ preset, cost, snapshot, exportedAt = new Date().toISOString() }) {
+  const circuit = preset.circuit;
+  const primitives = countPrimitives(circuit);
+  const proof = verify(circuit, preset.expected);
+
+  const out = {
+    schema: EXPORT_SCHEMA,
+    app: 'TapeLab X',
+    exportedAt,
+    circuit: {
+      id: preset.id,
+      name: circuit.name,
+      model: 'TapeOut NAND/LATCH primitives (NAND = computation, LATCH = 1-bit state)',
+      inputs: circuit.inputs,
+      outputs: Object.keys(circuit.outputs),
+      gates: circuit.gates.map((g) => ({ id: g.id, type: g.type, in: g.in })),
+      outputRefs: circuit.outputs,
+      primitives,
+      truthTable: {
+        rows: proof.rows.length,
+        pass: proof.pass,
+        failures: proof.failures.length,
+        table: proof.rows.map((r) => ({ in: r.inputs, out: r.outputs })),
+      },
+    },
+    costing: null,
+    chain: null,
+    nextSteps: [
+      'Recreate this netlist on the TapeOut processor canvas for the costed processor.',
+      'Mint the required transistor units (see costing.primitives) if you do not already hold them.',
+      'Tape out: the circuit is etched on-chain as a Circuit NFT and the transistors are burned.',
+      'Re-check fees at tape-out time — this export prices one pinned block, gas excluded.',
+    ],
+  };
+
+  if (cost && snapshot?.processor) {
+    const p = snapshot.processor;
+    out.costing = {
+      processor: {
+        index: p.index.toString(),
+        name: p.name,
+        symbol: p.symbol,
+        circuitsContract: p.circuits,
+        transistorsContract: p.transistors,
+        creator: p.creator,
+        circuitsTapedOut: p.circuitCount.toString(),
+        transistorsMinted: p.minted.toString(),
+        transistorsCap: p.supplyCap.toString(),
+        transistorsAvailable: p.available.toString(),
+        soldOut: p.soldOut,
+      },
+      primitives: cost.primitives.toString(),
+      mintPriceAtomic: p.mintPrice.toString(),
+      transistorCostAtomic: cost.transistorCost.toString(),
+      protocolFeeAtomic: cost.protocolFee.toString(),
+      tapeoutFeeAtomic: cost.tapeoutFee.toString(),
+      totalAtomic: cost.total.toString(),
+      totalOkb: cost.totalOkb,
+      enoughSupply: cost.enoughSupply,
+      shortfall: cost.shortfall.toString(),
+      denominationNote:
+        'Transistor mint price, protocol fee and tape-out fee are native-scale (18-decimal OKB) atomic values read from the contracts. Gas is excluded. Factory deploy/protocol fees (new processors only) sit on BEM\u2019s 8-decimal scale.',
+      formula: 'total = primitives x mintPrice + protocolFee + tapeoutFee',
+    };
+    out.chain = {
+      network: 'X Layer mainnet',
+      chainId: 196,
+      blockNumber: snapshot.blockNumber.toString(),
+      blockTimestamp: snapshot.timestamp,
+      blockTimeUtc: new Date(snapshot.timestamp * 1000).toISOString(),
+      factory: snapshot.factory.address,
+      market: snapshot.market.address,
+      factoryCpuCount: snapshot.factory.cpuCount.toString(),
+      marketFeeBps: snapshot.market.feeBps.toString(),
+      bemTotalSupply: formatUnits(snapshot.bem.totalSupply, snapshot.bem.decimals),
+      source: snapshot.fixture ? 'offline fixture recorded from live reads' : 'live public RPC reads pinned to blockNumber',
+    };
+  }
+
+  return out;
+}
+
+function exportFilename(preset, snapshot) {
+  const block = snapshot?.blockNumber ? `-block${snapshot.blockNumber.toString()}` : '';
+  return `tapelab-${preset.id}${block}.json`;
+}
+
+function summarizeExport(exp) {
+  const c = exp.circuit;
+  const lines = [
+    `TapeLab X circuit: ${c.name} (${c.id})`,
+    `Primitives: ${c.primitives.total} (${c.primitives.nand} NAND, ${c.primitives.latch} LATCH)`,
+    `Truth table: ${c.truthTable.rows} rows — ${c.truthTable.pass ? 'PASS' : 'FAIL'}`,
+  ];
+  if (exp.costing) {
+    lines.push(
+      `Processor: #${exp.costing.processor.index} ${exp.costing.processor.name ?? ''} (${exp.costing.processor.circuitsContract})`,
+      `Tape-out estimate: ${exp.costing.totalOkb} OKB (${exp.costing.formula})`,
+      `Supply: ${exp.costing.enoughSupply ? 'enough transistors available' : `short by ${exp.costing.shortfall} — processor sold out or nearly so`}`,
+      `Priced at X Layer block ${exp.chain.blockNumber} (${exp.chain.blockTimeUtc})`,
+    );
+  }
+  lines.push('Built and proven in TapeLab X before spending a single transistor.');
+  return lines.join('\n');
+}
+
+
+// TapeLab X — browser application.
+// Build a TapeOut NAND circuit, prove it against its truth table, price the
+// tape-out against live X Layer processor contracts, then export the design.
+// Read-only chain access only: no wallet, no signing, no transactions.
+
+
+// Offline fixture recorded from live X Layer reads on 2026-12-06
+// (block 77,773,510, 07:35:46 UTC). Used only when the RPC is unreachable,
+// and always labelled as a fixture in the UI.
+const FIXTURE = {
+  fixture: true,
+  chainId: 196,
+  blockNumber: 77773510n,
+  timestamp: 1796542546,
+  factory: {
+    address: '0x1f09daefa827f02cbb40967cc91b259763760761', cpuCount: 492n,
+    deployFee: 10000000n, protocolFee: 1000000n,
+    owner: '0xb3d85b42a045c1a88d800cad0f55d2566a4d3138', isSealed: false,
+    transistorBeacon: '0x1059ad62cabb6a6925bb65aa617300556c60a51b',
+    transistorImplementation: '0x265bf10fab9ddec0ee0a649c6b9db845f1b9a06b',
+    circuitBeacon: '0xf70d1ed4f62cf3780157b0b421b7e2f45bd0991c',
+    circuitImplementation: '0x977f217887e085d298cb3819cdad5a0ee35f29b2',
+  },
+  market: {
+    address: '0xd89f358c48a7B632c9845af2a02A32eB90DD75DB', feeBps: 100n,
+    nextListingId: 4n, owner: '0xb3d85b42a045c1a88d800cad0f55d2566a4d3138', isSealed: false,
+  },
+  bem: { address: '0x60e62Efa9405d6873C5deaBD4E6CC91c25363952', name: 'BEM', symbol: 'BEM', decimals: 8, totalSupply: 1503033999300n },
+  processor: {
+    index: 2n, name: 'Xehemoth', symbol: 'Xehemoth',
+    circuits: '0xe0ef4fffd869cbd24b2f83e6d2d83109937e05ff',
+    transistors: '0xe9a171b6cb5bce21a9e433a255533d33d82e977f',
+    creator: '0x5e9be88d213c505913fb3110916363d93eb00047',
+    nextId: 28n, circuitCount: 27n, tapeoutFee: 1300000000000000n,
+    mintPrice: 10000000000000000n, minted: 184n, supplyCap: 100000n,
+    protocolFee: 660000000000000n, available: 99816n, soldOut: false,
+  },
+};
+
+const QUICK_PROCESSORS = [
+  { index: 2, label: 'CPU 2 · Xehemoth' },
+  { index: 8, label: 'CPU 8 · Behemoth' },
+  { index: 5, label: 'CPU 5 · BEM' },
+  { index: 0, label: 'CPU 0 · sold out' },
+];
+
+const reader = new XLayerReader();
+const state = {
+  preset: getPreset('full-adder'),
+  inputs: {},
+  showAllRows: false,
+  snapshot: null,
+  processorIndex: 2,
+  counter: new BlockCounter(),
+  followTimer: null,
+  lastFollowBlock: null,
+  tickLog: [],
+};
+
+function el(id) { return document.getElementById(id); }
+function text(node, value) { node.textContent = value; return node; }
+function make(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function setStatus(message, kind = 'info') {
+  const banner = el('statusBanner');
+  banner.className = `banner banner-${kind}`;
+  text(banner, message);
+  banner.hidden = !message;
+}
+
+// ---------- Circuit rendering ----------
+
+function resetInputs() {
+  state.inputs = {};
+  for (const name of state.preset.circuit.inputs) state.inputs[name] = 0;
+  // Start adders from a worked example so the first screen already computes.
+  if (state.preset.id === 'full-adder') state.inputs = { A: 1, B: 1, CIN: 1 };
+  if (state.preset.id === 'adder4') state.inputs = { A3: 0, A2: 1, A1: 0, A0: 1, B3: 0, B2: 0, B1: 1, B0: 1, CIN: 0 };
+  if (state.preset.id === 'half-adder') state.inputs = { A: 1, B: 1 };
+}
+
+function renderPresetChips() {
+  const wrap = el('presetChips');
+  wrap.replaceChildren();
+  for (const preset of PRESETS) {
+    const chip = make('button', `chip${preset.id === state.preset.id ? ' chip-active' : ''}`,
+      `${preset.name} · ${countPrimitives(preset.circuit).total}T`);
+    chip.type = 'button';
+    chip.addEventListener('click', () => {
+      state.preset = preset;
+      state.showAllRows = false;
+      resetInputs();
+      renderPresetChips();
+      renderCircuit();
+      renderCost();
+    });
+    wrap.append(chip);
+  }
+}
+
+function renderInputs() {
+  const wrap = el('inputToggles');
+  wrap.replaceChildren();
+  for (const name of state.preset.circuit.inputs) {
+    const btn = make('button', `toggle${state.inputs[name] ? ' toggle-on' : ''}`, `${name} = ${state.inputs[name]}`);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', state.inputs[name] ? 'true' : 'false');
+    btn.addEventListener('click', () => {
+      state.inputs[name] = state.inputs[name] ? 0 : 1;
+      renderCircuit();
+    });
+    wrap.append(btn);
+  }
+}
+
+function renderSchematic(signals) {
+  const svg = el('schematic');
+  const circuit = state.preset.circuit;
+  const depths = gateDepths(circuit);
+  const maxDepth = Math.max(...circuit.gates.map((g) => depths.get(g.id)));
+  const colW = 150;
+  const rowH = 52;
+  const boxW = 96;
+  const boxH = 34;
+
+  const columns = new Map();
+  const place = (ref, depth) => {
+    if (!columns.has(depth)) columns.set(depth, []);
+    columns.get(depth).push(ref);
+  };
+  for (const name of circuit.inputs) place(name, 0);
+  for (const gate of circuit.gates) place(gate.id, depths.get(gate.id));
+  const outputRefs = Object.entries(circuit.outputs).map(([name, ref]) => ({ name, ref }));
+  const maxRows = Math.max(...[...columns.values()].map((c) => c.length), outputRefs.length);
+  const width = (maxDepth + 2) * colW + 30;
+  const height = maxRows * rowH + 30;
+
+  const pos = new Map();
+  for (const [depth, refs] of columns) {
+    refs.forEach((ref, i) => pos.set(ref, { x: 15 + depth * colW, y: 15 + i * rowH }));
+  }
+  const outX = 15 + (maxDepth + 1) * colW;
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.replaceChildren();
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  };
+
+  const wire = (fromRef, toPos, slot) => {
+    const from = pos.get(fromRef);
+    if (!from) return;
+    const x1 = from.x + boxW;
+    const y1 = from.y + boxH / 2;
+    const x2 = toPos.x;
+    const y2 = toPos.y + (slot === 0 ? 11 : 23);
+    const mid = (x1 + x2) / 2;
+    const hot = signals.get(fromRef) === 1;
+    svg.append(svgEl('path', {
+      d: `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`,
+      class: hot ? 'wire wire-hot' : 'wire',
+    }));
+  };
+
+  for (const gate of circuit.gates) {
+    const p = pos.get(gate.id);
+    wire(gate.in[0], p, 0);
+    wire(gate.in[1], p, 1);
+  }
+  outputRefs.forEach(({ ref }, i) => {
+    wire(ref, { x: outX, y: 15 + i * rowH }, 0);
+  });
+
+  const box = (x, y, label, sub, value, kind) => {
+    const g = svgEl('g', { class: `node node-${kind}${value === 1 ? ' node-hot' : ''}` });
+    g.append(svgEl('rect', { x, y, width: boxW, height: boxH, rx: 8 }));
+    const t1 = svgEl('text', { x: x + boxW / 2, y: y + 15, class: 'node-label' });
+    t1.textContent = label;
+    const t2 = svgEl('text', { x: x + boxW / 2, y: y + 28, class: 'node-sub' });
+    t2.textContent = sub;
+    g.append(t1, t2);
+    svg.append(g);
+  };
+
+  for (const name of circuit.inputs) {
+    const p = pos.get(name);
+    box(p.x, p.y, name, `input = ${signals.get(name)}`, signals.get(name), 'input');
+  }
+  for (const gate of circuit.gates) {
+    const p = pos.get(gate.id);
+    box(p.x, p.y, 'NAND', `${gate.id} → ${signals.get(gate.id)}`, signals.get(gate.id), 'gate');
+  }
+  outputRefs.forEach(({ name, ref }, i) => {
+    box(outX, 15 + i * rowH, name, `= ${signals.get(ref)}`, signals.get(ref), 'output');
+  });
+}
+
+function renderTruth() {
+  const proof = verify(state.preset.circuit, state.preset.expected);
+  const badge = el('truthBadge');
+  badge.className = `badge ${proof.pass ? 'badge-pass' : 'badge-fail'}`;
+  text(badge, proof.pass ? `TRUTH TABLE PASS · ${proof.rows.length} rows` : `FAIL · ${proof.failures.length} mismatches`);
+
+  const wrap = el('truthTableWrap');
+  wrap.replaceChildren();
+  const table = make('table', 'truth');
+  const head = make('tr');
+  for (const name of state.preset.circuit.inputs) head.append(make('th', '', name));
+  for (const name of Object.keys(state.preset.circuit.outputs)) head.append(make('th', '', name));
+  table.append(head);
+
+  const limit = state.showAllRows ? proof.rows.length : Math.min(proof.rows.length, 32);
+  proof.rows.slice(0, limit).forEach((row) => {
+    const tr = make('tr');
+    const isCurrent = state.preset.circuit.inputs.every((n) => row.inputs[n] === state.inputs[n]);
+    if (isCurrent) tr.className = 'row-current';
+    for (const name of state.preset.circuit.inputs) tr.append(make('td', '', String(row.inputs[name])));
+    for (const name of Object.keys(state.preset.circuit.outputs)) {
+      const td = make('td', row.outputs[name] ? 'cell-one' : '', String(row.outputs[name]));
+      tr.append(td);
+    }
+    table.append(tr);
+  });
+  wrap.append(table);
+
+  const more = el('truthMore');
+  more.replaceChildren();
+  if (proof.rows.length > 32) {
+    const btn = make('button', 'btn btn-ghost', state.showAllRows ? 'Show fewer rows' : `Show all ${proof.rows.length} rows`);
+    btn.type = 'button';
+    btn.addEventListener('click', () => { state.showAllRows = !state.showAllRows; renderTruth(); });
+    more.append(btn);
+  }
+  return proof;
+}
+
+function renderCircuit() {
+  text(el('presetBlurb'), state.preset.blurb);
+  const primitives = countPrimitives(state.preset.circuit);
+  text(el('primitiveCount'), `${primitives.total} transistor${primitives.total === 1 ? '' : 's'} (${primitives.nand} NAND${primitives.latch ? `, ${primitives.latch} LATCH` : ''})`);
+  renderInputs();
+  const { outputs, signals } = evaluate(state.preset.circuit, state.inputs);
+  renderSchematic(signals);
+  const lamps = el('outputLamps');
+  lamps.replaceChildren();
+  for (const [name, value] of Object.entries(outputs)) {
+    lamps.append(make('span', `lamp${value ? ' lamp-on' : ''}`, `${name} = ${value}`));
+  }
+  renderTruth();
+}
+
+// ---------- Chain rendering ----------
+
+function kv(label, value) {
+  const row = make('div', 'kv');
+  row.append(make('span', 'kv-label', label), make('span', 'kv-value', value));
+  return row;
+}
+
+function addrLine(label, address) {
+  const row = make('div', 'kv');
+  const value = make('span', 'kv-value mono');
+  value.append(document.createTextNode(shortAddress(address)));
+  const copy = make('button', 'copy-btn', 'copy');
+  copy.type = 'button';
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(address); text(copy, 'copied'); }
+    catch { text(copy, 'copy failed'); }
+    setTimeout(() => text(copy, 'copy'), 1500);
+  });
+  value.append(copy);
+  row.append(make('span', 'kv-label', label), value);
+  return row;
+}
+
+function renderEcosystem(snap) {
+  const strip = el('ecoStrip');
+  strip.replaceChildren();
+  const items = [
+    ['X Layer block', snap.blockNumber.toString()],
+    ['Processors registered', snap.factory.cpuCount.toString()],
+    ['Market fee', `${(Number(snap.market.feeBps) / 100).toFixed(2)}%`],
+    ['Market listings', snap.market.nextListingId.toString()],
+    ['BEM supply', formatUnits(snap.bem.totalSupply, snap.bem.decimals, 0)],
+    ['Pinned at (UTC)', new Date(snap.timestamp * 1000).toISOString().slice(11, 19)],
+  ];
+  for (const [label, value] of items) {
+    const cell = make('div', 'eco-cell');
+    cell.append(make('span', 'eco-label', label), make('span', 'eco-value', value));
+    strip.append(cell);
+  }
+  text(el('blockBadge'), snap.fixture
+    ? `Offline fixture · block ${snap.blockNumber.toString()}`
+    : `Live · X Layer block ${snap.blockNumber.toString()}`);
+}
+
+function renderProcessor(snap) {
+  const p = snap.processor;
+  const card = el('procCard');
+  card.replaceChildren();
+  const title = make('h3', '', `CPU ${p.index.toString()} · ${p.name ?? '(unnamed)'}`);
+  card.append(title);
+  card.append(
+    addrLine('Circuits contract', p.circuits),
+    addrLine('Transistors contract', p.transistors),
+    addrLine('Creator', p.creator),
+    kv('Circuits taped out', p.circuitCount.toString()),
+    kv('Transistors minted', `${p.minted.toString()} / ${p.supplyCap.toString()}`),
+    kv('Mint price', `${formatUnits(p.mintPrice, 18)} OKB (${p.mintPrice.toString()} atomic)`),
+    kv('Protocol fee', `${formatUnits(p.protocolFee, 18)} OKB`),
+    kv('Tape-out fee', `${formatUnits(p.tapeoutFee, 18)} OKB`),
+  );
+  const barWrap = make('div', 'supply-bar');
+  const pct = p.supplyCap > 0n ? Number((p.minted * 10000n) / p.supplyCap) / 100 : 0;
+  const fill = make('div', 'supply-fill');
+  fill.style.width = `${Math.min(100, pct)}%`;
+  barWrap.append(fill);
+  card.append(barWrap, make('p', 'note', p.soldOut
+    ? 'Sold out: new transistors must come from the secondary market, so TapeLab shows the shortfall instead of inventing a price.'
+    : `${p.available.toString()} transistor units still mintable on this processor.`));
+
+  const ownerWrap = el('ownerLookup');
+  ownerWrap.replaceChildren();
+  const label = make('label', 'field-label', `Who owns a circuit? IDs run 1–${p.circuitCount.toString()}`);
+  const row = make('div', 'inline-form');
+  const input = make('input', 'text-input');
+  input.type = 'number';
+  input.min = '1';
+  input.value = '1';
+  input.setAttribute('aria-label', 'Circuit ID');
+  const btn = make('button', 'btn', 'Look up owner');
+  btn.type = 'button';
+  const result = make('p', 'note', '');
+  btn.addEventListener('click', async () => {
+    text(result, 'Reading…');
+    try {
+      const owner = await reader.circuitOwner(p.circuits, input.value, snap.blockTag ?? 'latest');
+      text(result, `Circuit ${input.value} owner: ${owner}`);
+    } catch (error) {
+      text(result, `Lookup failed: ${error.message}`);
+    }
+  });
+  row.append(input, btn);
+  ownerWrap.append(label, row, result);
+}
+
+function currentCost() {
+  if (!state.snapshot?.processor) return null;
+  return costTapeOut(countPrimitives(state.preset.circuit), state.snapshot.processor);
+}
+
+function renderCost() {
+  const card = el('costCard');
+  card.replaceChildren();
+  const cost = currentCost();
+  if (!cost) {
+    card.append(make('p', 'note', 'Load live chain data to price this circuit.'));
+    return;
+  }
+  const p = state.snapshot.processor;
+  card.append(make('h3', '', `Tape-out estimate · ${state.preset.circuit.name} on CPU ${p.index.toString()}`));
+  card.append(
+    kv('Primitives needed', cost.primitives.toString()),
+    kv(`Transistors (${cost.primitives.toString()} × ${formatUnits(p.mintPrice, 18)} OKB)`, `${cost.transistorCostOkb} OKB`),
+    kv('Protocol fee', `${formatUnits(cost.protocolFee, 18)} OKB`),
+    kv('Tape-out fee', `${formatUnits(cost.tapeoutFee, 18)} OKB`),
+    kv('Total (gas excluded)', `${cost.totalOkb} OKB`),
+    kv('Total atomic', cost.total.toString()),
+  );
+  const verdict = make('p', `verdict ${cost.enoughSupply ? 'verdict-ok' : 'verdict-warn'}`,
+    cost.enoughSupply
+      ? `Ready: ${p.available.toString()} units available covers this design. Prove it here first, then tape out once — no burned transistors on a wiring mistake.`
+      : `Not mintable here: short by ${cost.shortfall.toString()} units. Pick a processor with supply, or buy transistors on the market — TapeLab will not fake a secondary price.`);
+  card.append(verdict);
+  card.append(make('p', 'note',
+    'Formula: primitives × mintPrice + protocolFee + tapeoutFee, read live at the pinned block. '
+    + 'Transistor and tape-out fees use the native 18-decimal OKB scale; factory deploy/protocol fees for brand-new processors sit on BEM\u2019s 8-decimal scale. '
+    + `Factory today: deploy ${formatUnits(state.snapshot.factory.deployFee, 8)} BEM, protocol ${formatUnits(state.snapshot.factory.protocolFee, 8)} BEM. Verify atomic values in the explorer before spending.`));
+}
+
+async function refreshChain(processorIndex = state.processorIndex) {
+  setStatus('Reading live X Layer state…');
+  try {
+    const snap = await reader.snapshot(processorIndex);
+    state.snapshot = snap;
+    state.processorIndex = processorIndex;
+    renderEcosystem(snap);
+    renderProcessor(snap);
+    renderCost();
+    setStatus(`Live data pinned to X Layer block ${snap.blockNumber.toString()}. Every figure below comes from that one block.`, 'ok');
+  } catch (error) {
+    if (error instanceof RateLimitError) {
+      setStatus(error.message, 'warn');
+      return;
+    }
+    state.snapshot = FIXTURE;
+    renderEcosystem(FIXTURE);
+    renderProcessor(FIXTURE);
+    renderCost();
+    setStatus(`Live RPC unreachable (${error.message}). Showing the labelled offline fixture recorded 6 Dec 2026 — refresh to retry live reads.`, 'warn');
+  }
+}
+
+// ---------- Block counter ----------
+
+function renderCounter() {
+  const c = state.counter;
+  text(el('counterValue'), `Q1 Q0 = ${c.q1} ${c.q0} · value ${c.value} · ticks ${c.ticks}`);
+  el('lampQ1').className = `lamp${c.q1 ? ' lamp-on' : ''}`;
+  el('lampQ0').className = `lamp${c.q0 ? ' lamp-on' : ''}`;
+  const log = el('tickLog');
+  log.replaceChildren();
+  for (const entry of state.tickLog.slice(-8).reverse()) log.append(make('li', '', entry));
+}
+
+function tickCounter(source) {
+  const result = state.counter.tick();
+  state.tickLog.push(`${source} → Q=${result.q1}${result.q0} (value ${result.value})`);
+  renderCounter();
+}
+
+async function followBlocks() {
+  try {
+    const hex = await reader.request('eth_blockNumber', []);
+    const block = BigInt(hex);
+    if (state.lastFollowBlock === null) {
+      state.lastFollowBlock = block;
+      state.tickLog.push(`Following from block ${block.toString()} — each new block clocks the counter.`);
+      renderCounter();
+      return;
+    }
+    if (block > state.lastFollowBlock) {
+      const steps = block - state.lastFollowBlock;
+      const applied = steps > 5n ? 5 : Number(steps);
+      for (let i = 0; i < applied; i++) tickCounter(`Block ${(state.lastFollowBlock + BigInt(i + 1)).toString()}`);
+      if (steps > 5n) state.tickLog.push(`…skipped ${(steps - 5n).toString()} blocks to stay in sync.`);
+      state.lastFollowBlock = block;
+      renderCounter();
+    }
+  } catch (error) {
+    stopFollowing();
+    setStatus(error instanceof RateLimitError ? error.message : `Block follow stopped: ${error.message}`, 'warn');
+  }
+}
+
+function stopFollowing() {
+  if (state.followTimer) clearInterval(state.followTimer);
+  state.followTimer = null;
+  state.lastFollowBlock = null;
+  text(el('followBtn'), 'Follow live blocks');
+}
+
+// ---------- Export ----------
+
+function downloadExport() {
+  const exp = buildExport({ preset: state.preset, cost: currentCost(), snapshot: state.snapshot });
+  const blob = new Blob([JSON.stringify(exp, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = exportFilename(state.preset, state.snapshot);
+  a.click();
+  URL.revokeObjectURL(url);
+  text(el('exportNote'), `Downloaded ${a.download} — netlist, truth-table proof and pinned-block costing in one file.`);
+}
+
+async function copySummary() {
+  const exp = buildExport({ preset: state.preset, cost: currentCost(), snapshot: state.snapshot });
+  try {
+    await navigator.clipboard.writeText(summarizeExport(exp));
+    text(el('exportNote'), 'Summary copied — paste it into your TapeOut post, issue or submission notes.');
+  } catch {
+    text(el('exportNote'), 'Copy failed in this browser; use the JSON download instead.');
+  }
+}
+
+// ---------- Init ----------
+
+function init() {
+  resetInputs();
+  renderPresetChips();
+  renderCircuit();
+  renderCounter();
+
+  const quick = el('procQuick');
+  for (const item of QUICK_PROCESSORS) {
+    const chip = make('button', 'chip', item.label);
+    chip.type = 'button';
+    chip.addEventListener('click', () => {
+      el('procIndex').value = String(item.index);
+      refreshChain(item.index);
+    });
+    quick.append(chip);
+  }
+  el('procLoad').addEventListener('click', () => {
+    const value = Number(el('procIndex').value);
+    if (!Number.isInteger(value) || value < 0) {
+      setStatus('Processor index must be a non-negative whole number.', 'warn');
+      return;
+    }
+    refreshChain(value);
+  });
+  el('refreshBtn').addEventListener('click', () => refreshChain(state.processorIndex));
+
+  el('tickBtn').addEventListener('click', () => tickCounter('Manual tick'));
+  el('resetCounterBtn').addEventListener('click', () => {
+    state.counter.reset();
+    state.tickLog = [];
+    renderCounter();
+  });
+  el('followBtn').addEventListener('click', () => {
+    if (state.followTimer) { stopFollowing(); return; }
+    text(el('followBtn'), 'Stop following');
+    followBlocks();
+    state.followTimer = setInterval(followBlocks, 4000);
+  });
+
+  el('downloadBtn').addEventListener('click', downloadExport);
+  el('copyBtn').addEventListener('click', copySummary);
+
+  const explorer = el('explorerLink');
+  explorer.href = EXPLORER_BASE;
+
+  refreshChain(state.processorIndex);
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+
+</script>
+</body>
+</html>
